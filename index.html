@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskhub - Sakura Study Session</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Outfit:wght@100;300;400;600;800&family=Indie+Flower&display=swap');
+        
+        :root {
+            --pink-soft: #fce4ec;
+            --pink-main: #f06292;
+            --pink-dark: #d81b60;
+            --cream-bg: #fff9fb;
+            --slate-text: #5d4037;
+            --accent-wood: #bcaaa4;
+        }
+
+        body { 
+            font-family: 'Quicksand', sans-serif; 
+            background-color: var(--cream-bg);
+            color: var(--slate-text);
+            overflow: hidden;
+            background-image: url("https://www.transparenttextures.com/patterns/pinstriped-suit.png"), 
+                              radial-gradient(circle at 20% 20%, rgba(240, 98, 146, 0.05) 0%, transparent 40%);
+        }
+
+        h1, h2, h3, .font-heading { font-family: 'Outfit', sans-serif; }
+        .font-handwriting { font-family: 'Indie+Flower', cursive; }
+
+        .sidebar-active { 
+            background: var(--pink-main); 
+            color: white !important;
+            box-shadow: 0 8px 20px -6px rgba(240, 98, 146, 0.4);
+        }
+
+        #sidebar { 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            width: 18rem; 
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        
+        #sidebar.collapsed { width: 5rem; }
+        #sidebar.collapsed .sidebar-text, 
+        #sidebar.collapsed .sidebar-header-text,
+        #sidebar.collapsed .user-info,
+        #sidebar.collapsed .sidebar-section-label { display: none; }
+        
+        .main-content { 
+            transition: all 0.4s ease; 
+            background: linear-gradient(135deg, rgba(255, 249, 251, 0.8) 0%, rgba(252, 228, 236, 0.4) 100%);
+        }
+
+        .task-card {
+            transition: all 0.3s ease;
+            border-radius: 20px;
+            border: 1px solid rgba(240, 98, 146, 0.1);
+            background: white;
+            position: relative;
+        }
+
+        .task-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 20px; bottom: 0;
+            width: 1px;
+            background: rgba(240, 98, 146, 0.1);
+        }
+
+        .task-card:hover {
+            transform: translateY(-5px) rotate(1deg);
+            box-shadow: 0 15px 35px -10px rgba(240, 98, 146, 0.2);
+        }
+
+        .btn-primary {
+            background-color: var(--pink-main);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--pink-dark);
+            transform: scale(1.02);
+        }
+
+        .decor-book { position: fixed; opacity: 0.05; pointer-events: none; z-index: 0; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--pink-soft); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Floating Decorations -->
+    <i class="fas fa-book decor-book text-9xl top-10 right-20 rotate-12"></i>
+    <i class="fas fa-pencil-alt decor-book text-8xl bottom-20 left-40 -rotate-12"></i>
+    <i class="fas fa-paperclip decor-book text-7xl top-1/2 right-10 rotate-45"></i>
+
+    <!-- Login Section -->
+    <section id="login-section" class="flex items-center justify-center min-h-screen p-6 z-[100] fixed inset-0 bg-[#fff5f8]">
+        <div class="max-w-md w-full bg-white/90 backdrop-blur-md rounded-[3rem] shadow-[0_32px_64px_-16px_rgba(240,98,146,0.15)] p-12 relative overflow-hidden border border-white">
+            <div class="text-center mb-10 relative">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-[#fce4ec] rounded-2xl mb-6">
+                    <i class="fas fa-graduation-cap text-[#f06292] text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight mb-2">Taskhub</h1>
+                <p class="text-pink-400 text-sm italic font-medium">Ready for your session, Students?</p>
+            </div>
+            
+            <form id="login-form" class="space-y-6 relative">
+                <div class="space-y-2">
+                    <input type="text" id="username" placeholder="Username" required
+                        class="w-full px-6 py-4 rounded-2xl bg-pink-50/50 border border-transparent focus:border-pink-300 focus:bg-white transition-all text-sm outline-none">
+                </div>
+                <div class="space-y-2">
+                    <input type="password" id="password" placeholder="Passcode" required
+                        class="w-full px-6 py-4 rounded-2xl bg-pink-50/50 border border-transparent focus:border-pink-300 focus:bg-white transition-all text-sm outline-none">
+                </div>
+                <button type="submit" class="w-full btn-primary text-white font-bold py-4 rounded-2xl shadow-lg shadow-pink-200 text-sm tracking-wide">
+                    Open Library
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Main App Container -->
+    <main id="app-container" class="hidden flex h-screen overflow-hidden relative z-10">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="flex flex-col h-screen z-20 border-r border-pink-50">
+            <div class="p-8 flex items-center justify-between">
+                <div class="flex items-center gap-3 sidebar-header-text">
+                    <div class="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-scroll text-pink-500 text-xs"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Taskhub</h2>
+                </div>
+                <button onclick="toggleSidebar()" class="text-pink-200 hover:text-pink-500 transition-colors">
+                    <i id="toggle-icon" class="fas fa-bars-staggered"></i>
+                </button>
+            </div>
+
+            <div class="px-6 mb-10 user-info">
+                <div class="bg-pink-50/50 p-4 rounded-3xl flex items-center gap-4 border border-pink-100/50">
+                    <div class="w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm">
+                        <i class="fas fa-pen-fancy text-pink-400 text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-700 leading-none">Mima Maslika</p>
+                        <p class="text-[10px] text-pink-400 font-semibold mt-1 uppercase tracking-wider">Students</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+                <p class="px-4 text-[10px] font-black text-pink-200 uppercase tracking-[0.3em] mb-4 sidebar-section-label">Study Desk</p>
+                
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-sm font-semibold text-slate-400 hover:text-pink-500 transition-all">
+                    <i class="fas fa-palette w-5 text-center"></i> 
+                    <span class="sidebar-text">Study Board</span>
+                </button>
+                
+                <button onclick="switchTab('all-tasks')" id="nav-all-tasks" class="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-sm font-semibold text-slate-400 hover:text-pink-500 transition-all">
+                    <i class="fas fa-book-open w-5 text-center"></i> 
+                    <span class="sidebar-text">Curriculum</span>
+                </button>
+                
+                <button onclick="switchTab('add-task')" id="nav-add-task" class="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-sm font-semibold text-slate-400 hover:text-pink-500 transition-all">
+                    <i class="fas fa-marker w-5 text-center"></i> 
+                    <span class="sidebar-text">Write Task</span>
+                </button>
+                
+                <button onclick="switchTab('history')" id="nav-history" class="w-full flex items-center gap-4 px-5 py-3.5 rounded-2xl text-sm font-semibold text-slate-400 hover:text-pink-500 transition-all">
+                    <i class="fas fa-box-archive w-5 text-center"></i> 
+                    <span class="sidebar-text">Graduated</span>
+                </button>
+            </nav>
+
+            <div class="p-6">
+                <button id="logout-btn" class="w-full flex items-center gap-4 px-5 py-4 rounded-2xl text-sm font-bold text-pink-300 hover:bg-pink-50 transition-all">
+                    <i class="fas fa-door-open w-5"></i> 
+                    <span class="sidebar-text">Leave Desk</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <section class="main-content flex-1 overflow-y-auto p-8 lg:p-12 relative">
+            
+            <header class="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div>
+                    <p id="date-now" class="text-[11px] font-black text-pink-400 uppercase tracking-[0.2em] mb-2"></p>
+                    <h1 id="page-title" class="text-4xl font-extrabold text-slate-800">Study Session</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="bg-white/60 backdrop-blur-sm px-6 py-3 rounded-full border border-pink-100 flex items-center gap-3 shadow-sm">
+                        <i class="fas fa-mug-hot text-pink-300 text-xs"></i>
+                        <span class="text-[11px] font-bold text-pink-400 uppercase tracking-wider">Break in 15 mins</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="content-area">
+                <!-- Dashboard -->
+                <div id="tab-dashboard" class="tab-content space-y-10">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="bg-white p-8 rounded-[2rem] border border-pink-50 shadow-sm">
+                            <p class="text-pink-200 font-black text-[10px] uppercase tracking-widest">Active Homework</p>
+                            <p id="stat-pending" class="text-5xl font-extrabold mt-3 text-pink-500">0</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-[2rem] border border-pink-50 shadow-sm">
+                            <p class="text-pink-200 font-black text-[10px] uppercase tracking-widest">Assignments Done</p>
+                            <p id="stat-done" class="text-5xl font-extrabold mt-3 text-pink-500">0</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-[2rem] border border-pink-50 shadow-sm">
+                            <p class="text-pink-200 font-black text-[10px] uppercase tracking-widest">Study Credit</p>
+                            <p id="stat-total" class="text-5xl font-extrabold mt-3 text-pink-500">0</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white/40 p-10 rounded-[3rem] border border-white/50 backdrop-blur">
+                        <h3 class="text-lg font-bold mb-8 text-slate-700 flex items-center gap-3">
+                            <i class="fas fa-feather-pointed text-pink-400"></i>
+                            Recent Notes
+                        </h3>
+                        <div id="recent-activity" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- Add Task -->
+                <div id="tab-add-task" class="tab-content hidden max-w-2xl mx-auto">
+                    <div class="bg-white p-10 rounded-[2.5rem] shadow-sm border border-pink-50 relative">
+                        <div class="absolute -top-4 -right-4 w-12 h-12 bg-pink-100 rounded-full flex items-center justify-center text-pink-500 rotate-12 shadow-sm">
+                            <i class="fas fa-paperclip"></i>
+                        </div>
+                        <form id="task-form" class="space-y-8">
+                            <input type="text" id="t-title" placeholder="What's the assignment?" required
+                                class="w-full bg-transparent text-2xl font-bold border-b-2 border-pink-50 py-4 focus:border-pink-200 outline-none transition-all placeholder:text-pink-100 font-handwriting">
+                            
+                            <textarea id="t-desc" rows="3" placeholder="Write down sub-tasks or notes..."
+                                class="w-full bg-pink-50/30 p-6 rounded-2xl text-sm border-none focus:ring-1 focus:ring-pink-200 outline-none transition-all"></textarea>
+                            
+                            <div class="grid grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <label class="text-[10px] font-black text-pink-200 uppercase tracking-widest ml-2">Due Date</label>
+                                    <input type="date" id="t-deadline" required
+                                        class="w-full p-4 rounded-xl bg-pink-50/30 text-xs font-bold text-pink-400 border-none outline-none">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-[10px] font-black text-pink-200 uppercase tracking-widest ml-2">Priority</label>
+                                    <select id="t-priority" class="w-full p-4 rounded-xl bg-pink-50/30 text-xs font-bold text-pink-400 border-none outline-none cursor-pointer">
+                                        <option value="Low">Low</option>
+                                        <option value="Medium" selected>Medium</option>
+                                        <option value="High">High</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full btn-primary text-white font-bold py-5 rounded-2xl shadow-lg shadow-pink-100 flex items-center justify-center gap-3">
+                                <i class="fas fa-pencil"></i> Add to Planner
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Task List -->
+                <div id="tab-all-tasks" class="tab-content hidden">
+                    <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8"></div>
+                    <div id="empty-tasks" class="text-center py-20 hidden">
+                        <i class="fas fa-wind text-pink-100 text-6xl mb-4"></i>
+                        <p class="text-pink-200 font-medium italic">No homework found. Time for coffee?</p>
+                    </div>
+                </div>
+
+                <!-- Archive -->
+                <div id="tab-history" class="tab-content hidden max-w-4xl mx-auto">
+                    <div class="bg-white rounded-[2.5rem] border border-pink-50 p-8 shadow-sm">
+                        <div class="flex justify-between items-center mb-8 px-4">
+                            <h3 class="font-bold text-pink-300">Finished Lessons</h3>
+                            <button onclick="clearHistory()" class="text-[10px] font-black text-pink-200 hover:text-pink-500 uppercase tracking-widest transition-all underline underline-offset-4">Reset Archive</button>
+                        </div>
+                        <div id="history-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Notification -->
+    <div id="toast" class="fixed bottom-12 left-1/2 -translate-x-1/2 bg-white text-pink-500 border border-pink-100 px-10 py-4 rounded-full shadow-2xl transition-all transform translate-y-40 opacity-0 z-50 flex items-center gap-4">
+        <i class="fas fa-sparkles text-pink-300"></i>
+        <p id="toast-msg" class="font-bold text-xs uppercase tracking-[0.2em]"></p>
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('taskhub_pink_db')) || [];
+        let isSidebarCollapsed = false;
+
+        const loginSection = document.getElementById('login-section');
+        const appContainer = document.getElementById('app-container');
+        const taskForm = document.getElementById('task-form');
+        const taskList = document.getElementById('task-list');
+        const historyList = document.getElementById('history-list');
+        const sidebar = document.getElementById('sidebar');
+
+        document.getElementById('date-now').textContent = new Date().toLocaleDateString('en-US', { 
+            weekday: 'long', day: 'numeric', month: 'long' 
+        });
+
+        function toggleSidebar() {
+            isSidebarCollapsed = !isSidebarCollapsed;
+            sidebar.classList.toggle('collapsed', isSidebarCollapsed);
+            const icon = document.getElementById('toggle-icon');
+            icon.classList.toggle('fa-bars-staggered', !isSidebarCollapsed);
+            icon.classList.toggle('fa-bars', isSidebarCollapsed);
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            loginSection.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            switchTab('dashboard');
+            showToast('Study session started');
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            location.reload();
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('sidebar-active'));
+            
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if(activeBtn) activeBtn.classList.add('sidebar-active');
+
+            const titles = {
+                dashboard: 'Study Board',
+                'all-tasks': 'Active Homework',
+                'add-task': 'Planning Desk',
+                history: 'Graduated Tasks',
+                'user-mgmt': 'Student Profile'
+            };
+            document.getElementById('page-title').textContent = titles[tabId];
+            renderAll();
+        }
+
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newTask = {
+                id: Date.now(),
+                title: document.getElementById('t-title').value,
+                desc: document.getElementById('t-desc').value,
+                deadline: document.getElementById('t-deadline').value,
+                priority: document.getElementById('t-priority').value,
+                status: 'pending',
+                createdAt: new Date().toISOString()
+            };
+            tasks.unshift(newTask);
+            saveData();
+            taskForm.reset();
+            switchTab('all-tasks');
+            showToast('Task pinned to desk');
+        });
+
+        function completeTask(id) {
+            tasks = tasks.map(t => t.id === id ? {...t, status: 'done'} : t);
+            saveData();
+            renderAll();
+            showToast('Lesson completed!');
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveData();
+            renderAll();
+        }
+
+        function clearHistory() {
+            tasks = tasks.filter(t => t.status !== 'done');
+            saveData();
+            renderAll();
+        }
+
+        function saveData() {
+            localStorage.setItem('taskhub_pink_db', JSON.stringify(tasks));
+        }
+
+        function getPriorityColor(p) {
+            if(p === 'High') return 'bg-rose-100 text-rose-500';
+            if(p === 'Medium') return 'bg-pink-100 text-pink-500';
+            return 'bg-pink-50 text-pink-300';
+        }
+
+        function renderAll() {
+            const pending = tasks.filter(t => t.status === 'pending');
+            const completed = tasks.filter(t => t.status === 'done');
+
+            document.getElementById('stat-total').textContent = tasks.length;
+            document.getElementById('stat-pending').textContent = pending.length;
+            document.getElementById('stat-done').textContent = completed.length;
+
+            if(pending.length === 0) {
+                document.getElementById('empty-tasks').classList.remove('hidden');
+                taskList.innerHTML = '';
+            } else {
+                document.getElementById('empty-tasks').classList.add('hidden');
+                taskList.innerHTML = pending.map(t => `
+                    <div class="task-card p-8 group">
+                        <div class="flex justify-between items-start mb-6">
+                            <span class="text-[9px] font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full ${getPriorityColor(t.priority)}">
+                                ${t.priority}
+                            </span>
+                             <button onclick="deleteTask(${t.id})" class="opacity-0 group-hover:opacity-100 text-pink-100 hover:text-pink-300 transition-all">
+                                <i class="fas fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-700 mb-2 font-handwriting">${t.title}</h3>
+                        <p class="text-xs text-pink-300/80 leading-relaxed line-clamp-3 mb-8 h-10 italic">${t.desc || 'Just another study goal...'}</p>
+                        
+                        <div class="flex items-center justify-between pt-6 border-t border-pink-50">
+                            <div class="flex items-center gap-2 text-pink-200">
+                                <i class="far fa-clock text-[10px]"></i>
+                                <span class="text-[9px] font-black uppercase tracking-tighter">${t.deadline}</span>
+                            </div>
+                            <button onclick="completeTask(${t.id})" class="w-10 h-10 bg-pink-50 text-pink-300 hover:bg-pink-500 hover:text-white rounded-full flex items-center justify-center transition-all">
+                                <i class="fas fa-check text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            historyList.innerHTML = completed.map(t => `
+                <div class="flex items-center justify-between p-4 bg-pink-50/30 rounded-2xl border border-pink-50/50">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-circle-check text-pink-200"></i>
+                        <span class="text-sm font-bold text-pink-300 line-through">${t.title}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-pink-100 hover:text-pink-300"><i class="fas fa-trash-can text-xs"></i></button>
+                </div>
+            `).join('');
+
+            const recent = tasks.slice(0, 4);
+            document.getElementById('recent-activity').innerHTML = recent.map(t => `
+                <div class="flex items-center gap-4 p-3 hover:bg-pink-50/30 rounded-xl transition-all">
+                    <div class="w-1.5 h-1.5 rounded-full ${t.status === 'done' ? 'bg-pink-200' : 'bg-pink-400'}"></div>
+                    <p class="text-sm font-bold text-slate-600 truncate">${t.title}</p>
+                    <span class="ml-auto text-[9px] font-black text-pink-200 uppercase tracking-widest">${t.priority}</span>
+                </div>
+            `).join('');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('translate-y-40', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-40', 'opacity-0'), 3000);
+        }
+
+        renderAll();
+    </script>
+</body>
+</html>
